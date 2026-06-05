@@ -397,6 +397,48 @@ function addTimer() {
 }
 
 renderAll();
+
+// Protocol handler: web+purpletimer://?startTimer=NAME&duration=2h30m
+// Browser translates to: index.html?uri=web%2Bpurpletimer%3A%2F%2F%3FstartTimer%3D...
+(function handleProtocol() {
+  const raw = new URLSearchParams(location.search).get('uri');
+  if (!raw) return;
+  // Clean the URL so refresh doesn't re-trigger
+  history.replaceState(null, '', location.pathname);
+  try {
+    const params = new URLSearchParams(new URL(decodeURIComponent(raw)).search);
+    const name = params.get('startTimer');
+    const dur  = params.get('duration');
+    if (!name) return;
+    // Look for existing timer with same name (case-insensitive)
+    const existing = timers.find(t => t.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      if (existing.state !== 'running') {
+        if (existing.state === 'done') existing.remainMs = existing.totalMs;
+        existing.state = 'running';
+        requestNotifPerm();
+        startTick(existing.id);
+        save(); renderCard(existing.id); updateTopBar();
+        document.getElementById('card-' + existing.id)?.scrollIntoView({ behavior: 'smooth' });
+      }
+      return;
+    }
+    const ms = parseDuration(dur || '');
+    if (ms) {
+      // Start a new timer directly
+      requestNotifPerm();
+      const t = { id: nextId(), name, totalMs: ms, remainMs: ms, state: 'running' };
+      timers.push(t);
+      document.getElementById('list').prepend(createCardEl(t));
+      startTick(t.id);
+      save(); updateTopBar();
+    } else {
+      // Pre-fill the add form so user just sets duration
+      document.getElementById('new-name').value = name;
+      document.getElementById('new-dur').focus();
+    }
+  } catch {}
+})();
 </script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
