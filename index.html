@@ -447,20 +447,42 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 // Protocol handler registration
 function registerProto() {
+  const url = location.href.split('?')[0] + '?uri=%s';
+  console.log('[proto] registering web+purpletimer with url:', url);
   try {
-    navigator.registerProtocolHandler(
-      'web+purpletimer',
-      location.href.split('?')[0] + '?uri=%s'
-    );
+    navigator.registerProtocolHandler('web+purpletimer', url);
+    console.log('[proto] registerProtocolHandler() called successfully (no error thrown)');
     localStorage.setItem('proto-registered', '1');
     document.getElementById('btn-register-proto').style.display = 'none';
   } catch(e) {
+    console.error('[proto] registration failed:', e);
     alert('Could not register URL scheme: ' + e.message);
   }
 }
+
+function checkProto() {
+  // There's no API to query registered handlers, but we can test by navigating
+  // and seeing if the page receives the uri param
+  const testUrl = 'web+purpletimer://?startTimer=__probe__';
+  console.log('[proto] stored registration:', localStorage.getItem('proto-registered'));
+  console.log('[proto] to test manually, run in console:');
+  console.log('  location.href = "' + testUrl + '"');
+  console.log('[proto] or check brave://settings/handlers');
+  // Also log current page URL in case we were launched via protocol
+  console.log('[proto] current URL:', location.href);
+  const raw = new URLSearchParams(location.search).get('uri');
+  console.log('[proto] uri param on this load:', raw ?? '(none)');
+}
+
 if (!localStorage.getItem('proto-registered') && 'registerProtocolHandler' in navigator) {
   document.getElementById('btn-register-proto').style.display = '';
+  console.log('[proto] not yet registered, showing button');
+} else if (localStorage.getItem('proto-registered')) {
+  console.log('[proto] previously registered (per localStorage)');
+} else {
+  console.warn('[proto] registerProtocolHandler not available in this browser');
 }
+checkProto();
 </script>
 </body>
 </html>
