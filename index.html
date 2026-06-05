@@ -10,15 +10,44 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --accent:  #f97316;
-    --accent2: #ea6c0a;
-    --bg:      #0f0e0c;
-    --bg2:     #1a1814;
-    --bg3:     #13120e;
-    --border:  #2e2a22;
-    --text:    #f0ece4;
-    --muted:   #7a7060;
-    --done:    #22c55e;
+    --accent:    #f97316;
+    --bg:        #0f0e0c;
+    --bg2:       #1a1814;
+    --bg3:       #13120e;
+    --bg-done:   #0d1a0e;
+    --border:    #2e2a22;
+    --text:      #f0ece4;
+    --muted:     #7a7060;
+    --done:      #16a34a;
+    --btn-sec:   #2e2820;
+    --btn-sec-t: #c8a060;
+    --btn-ter:   #221e18;
+    --btn-ter-t: #7a7060;
+    --bar-pause: #2a2318;
+    --bar-pau-t: #c89060;
+    --bar-stop:  #2a1818;
+    --bar-sto-t: #d06060;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --accent:    #ea6c0a;
+      --bg:        #faf7f4;
+      --bg2:       #ffffff;
+      --bg3:       #f3ede6;
+      --bg-done:   #f0faf4;
+      --border:    #e2d8cc;
+      --text:      #1c1410;
+      --muted:     #9a8878;
+      --done:      #16a34a;
+      --btn-sec:   #f0e8de;
+      --btn-sec-t: #b06030;
+      --btn-ter:   #f0ece8;
+      --btn-ter-t: #9a8878;
+      --bar-pause: #f0e8de;
+      --bar-pau-t: #b06030;
+      --bar-stop:  #fde8e8;
+      --bar-sto-t: #c04040;
+    }
   }
 
   body {
@@ -56,8 +85,8 @@
     cursor: pointer; transition: opacity .15s;
   }
   .btn-bar:hover { opacity: .8; }
-  .btn-bar-pause { background: #2a2318; color: #c89060; }
-  .btn-bar-stop  { background: #2a1818; color: #d06060; }
+  .btn-bar-pause { background: var(--bar-pause); color: var(--bar-pau-t); }
+  .btn-bar-stop  { background: var(--bar-stop);  color: var(--bar-sto-t); }
 
   .container { max-width: 960px; margin: 0 auto; }
 
@@ -111,7 +140,7 @@
   input.timer-display::placeholder { color: #3a2e1e; }
 
   .timer-card.running { border-color: #f9731630; }
-  .timer-card.done    { border-color: #22c55e30; background: #0d1a0e; }
+  .timer-card.done    { border-color: #22c55e30; background: var(--bg-done); }
   .timer-card.done .timer-display { color: var(--done); }
 
   /* Icon buttons */
@@ -126,8 +155,8 @@
   .btn:hover  { opacity: .75; }
   .btn:active { transform: scale(.9); }
   .btn-play   { background: var(--accent); color: #fff; }
-  .btn-pause  { background: #2e2820; color: #c8a060; }
-  .btn-reset  { background: #221e18; color: var(--muted); }
+  .btn-pause  { background: var(--btn-sec); color: var(--btn-sec-t); }
+  .btn-reset  { background: var(--btn-ter); color: var(--btn-ter-t); }
   .btn-delete { background: transparent; color: #c05050; }
 
   @media (max-width: 480px) {
