@@ -87,6 +87,7 @@
   .btn-bar:hover { opacity: .8; }
   .btn-bar-pause { background: var(--bar-pause); color: var(--bar-pau-t); }
   .btn-bar-stop  { background: var(--bar-stop);  color: var(--bar-sto-t); }
+  .btn-bar-proto { background: var(--btn-ter);   color: var(--muted); }
 
   .container { max-width: 960px; margin: 0 auto; }
 
@@ -173,6 +174,7 @@
     <span id="running-count" style="display:none"><span id="running-n">0</span> running</span>
     <button class="btn-bar btn-bar-pause" id="btn-pause-all" style="display:none" onclick="pauseAll()">Pause all</button>
     <button class="btn-bar btn-bar-stop"  id="btn-stop-all"  style="display:none" onclick="stopAll()">Stop all</button>
+    <button class="btn-bar btn-bar-proto" id="btn-register-proto" onclick="registerProto()" style="display:none" title="Enable web+purpletimer:// links">🔗 Enable URL scheme</button>
   </div>
 </div>
 
@@ -442,6 +444,23 @@ renderAll();
 </script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// Protocol handler registration
+function registerProto() {
+  try {
+    navigator.registerProtocolHandler(
+      'web+purpletimer',
+      location.href.split('?')[0] + '?uri=%s'
+    );
+    localStorage.setItem('proto-registered', '1');
+    document.getElementById('btn-register-proto').style.display = 'none';
+  } catch(e) {
+    alert('Could not register URL scheme: ' + e.message);
+  }
+}
+if (!localStorage.getItem('proto-registered') && 'registerProtocolHandler' in navigator) {
+  document.getElementById('btn-register-proto').style.display = '';
+}
 </script>
 </body>
 </html>
