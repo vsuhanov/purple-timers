@@ -1,7 +1,8 @@
 {
   "name": "Purple Timers",
   "short_name": "Timers",
-  "start_url": ".",
+  "start_url": "/purple-timers/",
+  "scope": "/purple-timers/",
   "display": "standalone",
   "background_color": "#0f0e0c",
   "theme_color": "#f97316",
