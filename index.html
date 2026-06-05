@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purple Timers</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏰</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent:  #f97316;
+    --accent2: #ea6c0a;
+    --bg:      #0f0e0c;
+    --bg2:     #1a1814;
+    --bg3:     #13120e;
+    --border:  #2e2a22;
+    --text:    #f0ece4;
+    --muted:   #7a7060;
+    --done:    #22c55e;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 1rem 2rem;
+  }
+
+  /* Top bar */
+  #topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+  #topbar > * {
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: .65rem 1rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  #topbar-title {
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent); margin-right: auto;
+  }
+  #running-count { font-size: .85rem; color: var(--muted); }
+  #running-count span { color: var(--accent); font-weight: 700; }
+  .btn-bar {
+    border: none; border-radius: 8px;
+    padding: .3rem .8rem; font-size: .8rem; font-weight: 600;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .btn-bar:hover { opacity: .8; }
+  .btn-bar-pause { background: #2a2318; color: #c89060; }
+  .btn-bar-stop  { background: #2a1818; color: #d06060; }
+
+  .container { max-width: 960px; margin: 0 auto; }
+
+  /* Shared card layout: [name/meta] [display + icon buttons] */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.1rem 1.5rem;
+    margin-bottom: .75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: border-color .2s;
+  }
+
+  .add-card { border-style: dashed; border-width: 2px; }
+  .add-card:focus-within { border-color: var(--accent); }
+
+  .card-left { flex: 1; min-width: 0; }
+
+  .card-name {
+    font-size: 1.1rem; font-weight: 500;
+    color: #d8d0c0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  input.card-name {
+    background: transparent; border: none; outline: none;
+    width: 100%;
+  }
+  input.card-name::placeholder { color: #3a3428; }
+
+  .timer-meta { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+
+  /* Right side: countdown + icon buttons stacked */
+  .card-right {
+    display: flex; align-items: center; gap: .5rem; flex-shrink: 0;
+  }
+
+  .timer-display {
+    font-size: 1.6rem; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    white-space: nowrap; text-align: right;
+    min-width: 5ch;
+  }
+  input.timer-display {
+    background: transparent; border: none; outline: none;
+    width: 7ch; text-align: right;
+  }
+  input.timer-display::placeholder { color: #3a2e1e; }
+
+  .timer-card.running { border-color: #f9731630; }
+  .timer-card.done    { border-color: #22c55e30; background: #0d1a0e; }
+  .timer-card.done .timer-display { color: var(--done); }
+
+  /* Icon buttons */
+  .btn {
+    border: none; border-radius: 8px;
+    width: 32px; height: 32px;
+    font-size: 1rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: opacity .2s, transform .1s;
+    flex-shrink: 0;
+  }
+  .btn:hover  { opacity: .75; }
+  .btn:active { transform: scale(.9); }
+  .btn-play   { background: var(--accent); color: #fff; }
+  .btn-pause  { background: #2e2820; color: #c8a060; }
+  .btn-reset  { background: #221e18; color: var(--muted); }
+  .btn-delete { background: transparent; color: #c05050; }
+
+  @media (max-width: 480px) {
+    .timer-display { font-size: 1.2rem; }
+    input.timer-display { width: 6ch; }
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div>
+    <span id="topbar-title">🟠 Purple Timers</span>
+    <span id="running-count" style="display:none"><span id="running-n">0</span> running</span>
+    <button class="btn-bar btn-bar-pause" id="btn-pause-all" style="display:none" onclick="pauseAll()">Pause all</button>
+    <button class="btn-bar btn-bar-stop"  id="btn-stop-all"  style="display:none" onclick="stopAll()">Stop all</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Add card — same layout as timer cards -->
+  <div class="card add-card">
+    <div class="card-left">
+      <input id="new-name" class="card-name" type="text" placeholder="Timer name…" autocomplete="off">
+    </div>
+    <div class="card-right">
+      <input id="new-dur" class="timer-display" type="text" placeholder="2h30m" autocomplete="off">
+      <button class="btn btn-play" id="btn-add" title="Add &amp; start">▶</button>
+    </div>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script>
+const STORE_KEY = 'timers-v1';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(timers.map(t => {
+    const remainMs = t.state === 'running'
+      ? Math.max(0, t.remainMs - (Date.now() - t._lastTick))
+      : t.remainMs;
+    return { id: t.id, name: t.name, totalMs: t.totalMs, remainMs, state: t.state, startedAt: t.startedAt };
+  })));
+}
+
+function parseDuration(s) {
+  s = s.trim();
+  if (!s) return null;
+  let ms = 0, any = false;
+  const re = /(\d+(?:\.\d+)?)\s*([hHmMsS]?)/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const n = parseFloat(m[1]), u = m[2].toLowerCase();
+    if (u === 'h')      ms += n * 3600000;
+    else if (u === 's') ms += n * 1000;
+    else                ms += n * 60000;
+    any = true;
+  }
+  return any && ms > 0 ? ms : null;
+}
+
+function fmtMs(ms) {
+  if (ms <= 0) return '00:00';
+  const s = Math.ceil(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  if (h) return `${h}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`;
+  return `${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`;
+}
+function fmtTotal(ms) {
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+let timers = load();
+let intervals = {};
+
+timers.forEach(t => {
+  if (t.state === 'running' && t.startedAt) {
+    t.remainMs = Math.max(0, t.remainMs - (Date.now() - t.startedAt));
+    if (t.remainMs === 0) t.state = 'done';
+  }
+});
+
+function nextId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function requestNotifPerm() {
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+function notify(name) {
+  console.log(`[timer] "${name}" finished. Notification.permission = ${Notification?.permission ?? 'unavailable'}`);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    console.log(`[timer] sending notification for "${name}"`);
+    new Notification('⏰ Timer done!', { body: `"${name}" has finished.` });
+  } else {
+    console.warn(`[timer] notification NOT sent — permission is "${Notification?.permission}"`);
+  }
+}
+
+function startTick(id) {
+  if (intervals[id]) return;
+  const t = timers.find(x => x.id === id);
+  if (!t) return;
+  t._lastTick = Date.now();
+  t.startedAt = Date.now();
+  intervals[id] = setInterval(() => {
+    const t = timers.find(x => x.id === id);
+    if (!t || t.state !== 'running') { clearInterval(intervals[id]); delete intervals[id]; return; }
+    const now = Date.now();
+    t.remainMs = Math.max(0, t.remainMs - (now - t._lastTick));
+    t._lastTick = now;
+    if (t.remainMs === 0) {
+      t.state = 'done';
+      clearInterval(intervals[id]); delete intervals[id];
+      notify(t.name);
+    }
+    save(); renderCard(id); updateTopBar();
+  }, 250);
+}
+
+function updateTopBar() {
+  const n = timers.filter(t => t.state === 'running').length;
+  document.getElementById('running-n').textContent = n;
+  const show = n > 0;
+  ['running-count','btn-pause-all','btn-stop-all'].forEach(id =>
+    document.getElementById(id).style.display = show ? '' : 'none');
+}
+
+function pauseAll() {
+  timers.filter(t => t.state === 'running').forEach(t => {
+    t.remainMs = Math.max(0, t.remainMs - (Date.now() - (t._lastTick || Date.now())));
+    t.state = 'paused';
+    clearInterval(intervals[t.id]); delete intervals[t.id];
+    renderCard(t.id);
+  });
+  save(); updateTopBar();
+}
+function stopAll() {
+  timers.filter(t => t.state === 'running').forEach(t => {
+    t.state = 'idle'; t.remainMs = t.totalMs;
+    clearInterval(intervals[t.id]); delete intervals[t.id];
+    renderCard(t.id);
+  });
+  save(); updateTopBar();
+}
+
+function renderCard(id) {
+  const t = timers.find(x => x.id === id);
+  if (!t) return;
+  const el = document.getElementById('card-' + id);
+  if (!el) return;
+  el.className = 'card timer-card' + (t.state === 'running' ? ' running' : t.state === 'done' ? ' done' : '');
+  el.querySelector('.timer-display').textContent = fmtMs(t.state === 'done' ? t.totalMs : t.remainMs);
+  el.querySelector('.timer-meta').textContent = fmtTotal(t.totalMs);
+  const isRunning = t.state === 'running';
+  el.querySelector('.btn-play').style.display  = isRunning ? 'none' : '';
+  el.querySelector('.btn-pause').style.display = isRunning ? '' : 'none';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function createCardEl(t) {
+  const div = document.createElement('div');
+  div.id = 'card-' + t.id;
+  div.innerHTML = `
+    <div class="card-left">
+      <div class="card-name">${escHtml(t.name)}</div>
+      <div class="timer-meta">${fmtTotal(t.totalMs)}</div>
+    </div>
+    <div class="card-right">
+      <div class="timer-display">${fmtMs(t.remainMs)}</div>
+      <button class="btn btn-play"   title="Start">▶</button>
+      <button class="btn btn-pause"  title="Pause">⏸</button>
+      <button class="btn btn-reset"  title="Reset">↺</button>
+      <button class="btn btn-delete" title="Delete">✕</button>
+    </div>`;
+  div.querySelector('.btn-play').onclick = () => {
+    requestNotifPerm();
+    if (t.state === 'done') t.remainMs = t.totalMs;
+    t.state = 'running'; startTick(t.id);
+    save(); renderCard(t.id); updateTopBar();
+  };
+  div.querySelector('.btn-pause').onclick = () => {
+    t.remainMs = Math.max(0, t.remainMs - (Date.now() - (t._lastTick || Date.now())));
+    t.state = 'paused';
+    save(); renderCard(t.id); updateTopBar();
+  };
+  div.querySelector('.btn-reset').onclick = () => {
+    t.state = 'idle'; t.remainMs = t.totalMs;
+    clearInterval(intervals[t.id]); delete intervals[t.id];
+    save(); renderCard(t.id); updateTopBar();
+  };
+  div.querySelector('.btn-delete').onclick = () => {
+    clearInterval(intervals[t.id]); delete intervals[t.id];
+    timers = timers.filter(x => x.id !== t.id);
+    save(); div.remove(); updateTopBar();
+  };
+  // Apply initial visual state directly (div not in DOM yet, can't use renderCard)
+  div.className = 'card timer-card' + (t.state === 'running' ? ' running' : t.state === 'done' ? ' done' : '');
+  div.querySelector('.timer-display').textContent = fmtMs(t.state === 'done' ? t.totalMs : t.remainMs);
+  div.querySelector('.timer-meta').textContent = fmtTotal(t.totalMs);
+  const isRunning = t.state === 'running';
+  div.querySelector('.btn-play').style.display  = isRunning ? 'none' : '';
+  div.querySelector('.btn-pause').style.display = isRunning ? '' : 'none';
+  return div;
+}
+
+function renderAll() {
+  const list = document.getElementById('list');
+  timers.forEach(t => list.appendChild(createCardEl(t)));
+  timers.forEach(t => { if (t.state === 'running') startTick(t.id); });
+  updateTopBar();
+}
+
+document.getElementById('btn-add').onclick = addTimer;
+document.getElementById('new-dur').addEventListener('keydown', e => { if (e.key === 'Enter') addTimer(); });
+document.getElementById('new-name').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('new-dur').focus(); });
+
+function addTimer() {
+  const nameEl = document.getElementById('new-name');
+  const durEl  = document.getElementById('new-dur');
+  const name   = nameEl.value.trim() || 'Timer';
+  const ms     = parseDuration(durEl.value);
+  if (!ms) { durEl.focus(); durEl.select(); return; }
+  requestNotifPerm();
+  const t = { id: nextId(), name, totalMs: ms, remainMs: ms, state: 'running' };
+  timers.push(t);
+  const el = createCardEl(t);
+  document.getElementById('list').prepend(el);
+  startTick(t.id);
+  save(); updateTopBar();
+  nameEl.value = ''; durEl.value = ''; nameEl.focus();
+}
+
+renderAll();
+</script>
+</body>
+</html>
