@@ -8,7 +8,7 @@
   "protocol_handlers": [
     {
       "protocol": "web+purpletimer",
-      "url": "/?uri=%s"
+      "url": "./index.html?uri=%s"
     }
   ],
   "icons": [
